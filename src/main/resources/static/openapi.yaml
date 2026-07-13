@@ -1,0 +1,962 @@
+openapi: 3.0.3
+info:
+  title: Sistem Akademik RESTful API
+  description: API contract for the Academic Management System (Sistem Akademik), covering Auth, Users, Mahasiswa, Dosen, Mata Kuliah, Kelas, and Registrasi MK.
+  version: 1.1.0
+servers:
+  - url: http://localhost:8080
+    description: Local Development Server
+
+security:
+  - BearerAuth: []
+
+paths:
+  # AUTH
+  /api/auth/register:
+    post:
+      summary: Register a new user account
+      tags:
+        - Auth
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserDTO'
+      responses:
+        '201':
+          description: Account created, JWT returned
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '400':
+          description: Validation error or duplicate username/email
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/auth/login:
+    post:
+      summary: Login and get a JWT token
+      tags:
+        - Auth
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuthRequest'
+      responses:
+        '200':
+          description: Login successful, JWT returned
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '401':
+          description: Invalid username or password
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  # USERS
+  /api/users:
+    get:
+      summary: Retrieve all users
+      tags:
+        - Users
+      responses:
+        '200':
+          description: A list of users
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/User'
+        '403':
+          description: Forbidden (admin only)
+    post:
+      summary: Create a new user
+      tags:
+        - Users
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserDTO'
+      responses:
+        '201':
+          description: User created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          description: Bad request (duplicate username/email or validation error)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/users/{id}:
+    get:
+      summary: Get user details by ID
+      tags:
+        - Users
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: User details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '404':
+          description: User not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    delete:
+      summary: Delete user by ID
+      tags:
+        - Users
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '204':
+          description: User deleted successfully
+        '404':
+          description: User not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  # MAHASISWA
+  /api/mahasiswa:
+    get:
+      summary: Retrieve all students (mahasiswa)
+      tags:
+        - Mahasiswa
+      responses:
+        '200':
+          description: A list of students
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Mahasiswa'
+    post:
+      summary: Create a student record
+      tags:
+        - Mahasiswa
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MahasiswaDTO'
+      responses:
+        '201':
+          description: Student created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mahasiswa'
+        '400':
+          description: Bad request (duplicate NIM or invalid request structure)
+
+  /api/mahasiswa/{id}:
+    get:
+      summary: Get student details by ID
+      tags:
+        - Mahasiswa
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Student details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mahasiswa'
+        '404':
+          description: Student not found
+    put:
+      summary: Update student details
+      tags:
+        - Mahasiswa
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MahasiswaDTO'
+      responses:
+        '200':
+          description: Student updated successfully
+        '404':
+          description: Student not found
+    delete:
+      summary: Delete student record
+      tags:
+        - Mahasiswa
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '204':
+          description: Student deleted successfully
+
+  /api/mahasiswa/nim/{nim}:
+    get:
+      summary: Get student details by NIM
+      tags:
+        - Mahasiswa
+      parameters:
+        - name: nim
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Student details
+        '404':
+          description: Student not found
+
+  # DOSEN
+  /api/dosen:
+    get:
+      summary: Retrieve all lecturers (dosen)
+      tags:
+        - Dosen
+      responses:
+        '200':
+          description: A list of lecturers
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Dosen'
+    post:
+      summary: Create a lecturer record
+      tags:
+        - Dosen
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DosenDTO'
+      responses:
+        '201':
+          description: Lecturer created successfully
+
+  /api/dosen/{id}:
+    get:
+      summary: Get lecturer details by ID
+      tags:
+        - Dosen
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Lecturer details
+    put:
+      summary: Update lecturer details
+      tags:
+        - Dosen
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DosenDTO'
+      responses:
+        '200':
+          description: Lecturer updated successfully
+    delete:
+      summary: Delete lecturer record
+      tags:
+        - Dosen
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '204':
+          description: Lecturer deleted successfully
+
+  /api/dosen/nidn/{nidn}:
+    get:
+      summary: Get lecturer details by NIDN
+      tags:
+        - Dosen
+      parameters:
+        - name: nidn
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Lecturer details
+
+  # MATA KULIAH
+  /api/mata-kuliah:
+    get:
+      summary: Retrieve all courses (mata kuliah)
+      tags:
+        - Mata Kuliah
+      responses:
+        '200':
+          description: A list of courses
+    post:
+      summary: Create a new course record
+      tags:
+        - Mata Kuliah
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MataKuliahDTO'
+      responses:
+        '201':
+          description: Course created successfully
+
+  /api/mata-kuliah/{id}:
+    get:
+      summary: Get course details by ID
+      tags:
+        - Mata Kuliah
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Course details
+    put:
+      summary: Update course details
+      tags:
+        - Mata Kuliah
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MataKuliahDTO'
+      responses:
+        '200':
+          description: Course updated successfully
+    delete:
+      summary: Delete course record
+      tags:
+        - Mata Kuliah
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '204':
+          description: Course deleted successfully
+
+  /api/mata-kuliah/kode/{kodeMk}:
+    get:
+      summary: Get course details by course code (Kode MK)
+      tags:
+        - Mata Kuliah
+      parameters:
+        - name: kodeMk
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Course details
+
+  # KELAS
+  /api/kelas:
+    get:
+      summary: Retrieve classes, optionally filtered by academic year
+      tags:
+        - Kelas
+      parameters:
+        - name: tahunAjaran
+          in: query
+          required: false
+          schema:
+            type: string
+            example: "2025/2026"
+      responses:
+        '200':
+          description: A list of classes
+    post:
+      summary: Create a new class offering
+      tags:
+        - Kelas
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/KelasDTO'
+      responses:
+        '201':
+          description: Class created successfully
+
+  /api/kelas/{id}:
+    get:
+      summary: Get class details by ID
+      tags:
+        - Kelas
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Class details
+    put:
+      summary: Update class details
+      tags:
+        - Kelas
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/KelasDTO'
+      responses:
+        '200':
+          description: Class updated successfully
+    delete:
+      summary: Delete class offering
+      tags:
+        - Kelas
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '204':
+          description: Class deleted successfully
+
+  /api/kelas/dosen/{dosenId}:
+    get:
+      summary: Get classes taught by a specific lecturer
+      tags:
+        - Kelas
+      parameters:
+        - name: dosenId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: List of classes
+
+  /api/kelas/mata-kuliah/{mataKuliahId}:
+    get:
+      summary: Get classes offering a specific course
+      tags:
+        - Kelas
+      parameters:
+        - name: mataKuliahId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: List of classes
+
+  # REGISTRASI MK
+  /api/registrasi-mk:
+    get:
+      summary: Retrieve all course registrations
+      tags:
+        - Registrasi MK
+      responses:
+        '200':
+          description: A list of registrations
+    post:
+      summary: Submit a new course registration request
+      tags:
+        - Registrasi MK
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegistrasiMKDTO'
+      responses:
+        '201':
+          description: Registration submitted successfully
+
+  /api/registrasi-mk/{id}:
+    get:
+      summary: Get registration details by ID
+      tags:
+        - Registrasi MK
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Registration details
+    delete:
+      summary: Cancel or remove registration
+      tags:
+        - Registrasi MK
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '204':
+          description: Registration cancelled successfully
+
+  /api/registrasi-mk/mahasiswa/{mahasiswaId}:
+    get:
+      summary: Get all registrations by a specific student
+      tags:
+        - Registrasi MK
+      parameters:
+        - name: mahasiswaId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: List of registrations
+
+  /api/registrasi-mk/kelas/{kelasId}:
+    get:
+      summary: Get all registrations in a specific class
+      tags:
+        - Registrasi MK
+      parameters:
+        - name: kelasId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: List of registrations
+
+  /api/registrasi-mk/dosen/{dosenId}:
+    get:
+      summary: Get registrations for classes taught by a lecturer
+      tags:
+        - Registrasi MK
+      parameters:
+        - name: dosenId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: List of registrations
+
+  /api/registrasi-mk/{id}/status:
+    patch:
+      summary: Update registration status (APPROVED, REJECTED)
+      tags:
+        - Registrasi MK
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - name: status
+          in: query
+          required: true
+          schema:
+            type: string
+            example: "APPROVED"
+      responses:
+        '200':
+          description: Status updated successfully
+
+  /api/registrasi-mk/{id}/nilai:
+    patch:
+      summary: Update student grade for a registration
+      tags:
+        - Registrasi MK
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - name: nilai
+          in: query
+          required: true
+          schema:
+            type: string
+            example: "A"
+      responses:
+        '200':
+          description: Grade updated successfully
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: "Paste your JWT token here. Get one from /api/auth/login or /api/auth/register."
+
+  schemas:
+    AuthRequest:
+      type: object
+      required:
+        - username
+        - password
+      properties:
+        username:
+          type: string
+        password:
+          type: string
+
+    AuthResponse:
+      type: object
+      properties:
+        token:
+          type: string
+          description: JWT token to use in Authorization header
+        username:
+          type: string
+        role:
+          $ref: '#/components/schemas/Role'
+
+    Role:
+      type: string
+      enum:
+        - ADMIN
+        - MAHASISWA
+        - DOSEN
+
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        username:
+          type: string
+        email:
+          type: string
+        role:
+          $ref: '#/components/schemas/Role'
+
+    Mahasiswa:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        nim:
+          type: string
+        nama:
+          type: string
+        jurusan:
+          type: string
+        angkatan:
+          type: integer
+        user:
+          $ref: '#/components/schemas/User'
+
+    Dosen:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        nidn:
+          type: string
+        nama:
+          type: string
+        spesialisasi:
+          type: string
+        user:
+          $ref: '#/components/schemas/User'
+
+    MataKuliah:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        kodeMk:
+          type: string
+        namaMk:
+          type: string
+        sks:
+          type: integer
+
+    Kelas:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        namaKelas:
+          type: string
+        semester:
+          type: integer
+        tahunAjaran:
+          type: string
+        mataKuliah:
+          $ref: '#/components/schemas/MataKuliah'
+        dosen:
+          $ref: '#/components/schemas/Dosen'
+
+    RegistrasiMK:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        mahasiswa:
+          $ref: '#/components/schemas/Mahasiswa'
+        kelas:
+          $ref: '#/components/schemas/Kelas'
+        tanggalRegistrasi:
+          type: string
+          format: date
+        status:
+          type: string
+        nilai:
+          type: string
+
+    UserDTO:
+      type: object
+      required:
+        - username
+        - password
+        - email
+        - role
+      properties:
+        username:
+          type: string
+          minLength: 3
+          maxLength: 50
+        password:
+          type: string
+          minLength: 6
+        email:
+          type: string
+          format: email
+        role:
+          $ref: '#/components/schemas/Role'
+
+    MahasiswaDTO:
+      type: object
+      required:
+        - nim
+        - nama
+        - jurusan
+        - angkatan
+      properties:
+        nim:
+          type: string
+        nama:
+          type: string
+        jurusan:
+          type: string
+        angkatan:
+          type: integer
+          minimum: 2000
+        userId:
+          type: integer
+          format: int64
+
+    DosenDTO:
+      type: object
+      required:
+        - nidn
+        - nama
+      properties:
+        nidn:
+          type: string
+        nama:
+          type: string
+        spesialisasi:
+          type: string
+        userId:
+          type: integer
+          format: int64
+
+    MataKuliahDTO:
+      type: object
+      required:
+        - kodeMk
+        - namaMk
+        - sks
+      properties:
+        kodeMk:
+          type: string
+        namaMk:
+          type: string
+        sks:
+          type: integer
+          minimum: 1
+          maximum: 6
+
+    KelasDTO:
+      type: object
+      required:
+        - namaKelas
+        - semester
+        - tahunAjaran
+        - mataKuliahId
+        - dosenId
+      properties:
+        namaKelas:
+          type: string
+        semester:
+          type: integer
+          minimum: 1
+        tahunAjaran:
+          type: string
+        mataKuliahId:
+          type: integer
+          format: int64
+        dosenId:
+          type: integer
+          format: int64
+
+    RegistrasiMKDTO:
+      type: object
+      required:
+        - mahasiswaId
+        - kelasId
+      properties:
+        mahasiswaId:
+          type: integer
+          format: int64
+        kelasId:
+          type: integer
+          format: int64
+        status:
+          type: string
+          default: "PENDING"
+        nilai:
+          type: string
+
+    ErrorResponse:
+      type: object
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+        status:
+          type: integer
+        error:
+          type: string
+        message:
+          type: string
+        path:
+          type: string
