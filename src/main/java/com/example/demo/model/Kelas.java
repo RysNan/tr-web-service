@@ -2,6 +2,7 @@ package com.example.demo.model;
 
 import jakarta.persistence.*;
 import lombok.*;
+import java.time.LocalTime;
 
 @Entity
 @Table(name = "kelas")
@@ -23,6 +24,23 @@ public class Kelas {
 
     @Column(name = "tahun_ajaran", nullable = false)
     private String tahunAjaran;
+
+    @Column(nullable = false)
+    private Integer kapasitas; // Fitur 2: Kuota maksimum mahasiswa
+
+    // Fitur 4: Jadwal & Ruangan (nullable - jadwal bisa diisi belakangan)
+    @Enumerated(EnumType.STRING)
+    @Column
+    private Hari hari;
+
+    @Column(name = "jam_mulai")
+    private LocalTime jamMulai;
+
+    @Column(name = "jam_selesai")
+    private LocalTime jamSelesai;
+
+    @Column
+    private String ruangan;
 
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "mata_kuliah_id", nullable = false)

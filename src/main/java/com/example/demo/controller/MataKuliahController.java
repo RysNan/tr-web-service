@@ -47,4 +47,14 @@ public class MataKuliahController {
         mataKuliahService.deleteMataKuliah(id);
         return ResponseEntity.noContent().build();
     }
+
+    // === FITUR 3: Set Prasyarat Mata Kuliah ===
+
+    @PutMapping("/{id}/prasyarat")
+    public ResponseEntity<MataKuliah> setPrerequisites(
+            @PathVariable Long id,
+            @RequestBody List<Long> prasyaratIds) {
+        return ResponseEntity.ok(mataKuliahService.setPrerequisites(id, prasyaratIds));
+    }
 }
+

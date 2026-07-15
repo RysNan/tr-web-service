@@ -13,4 +13,14 @@ public interface RegistrasiMKRepository extends JpaRepository<RegistrasiMK, Long
     boolean existsByMahasiswaIdAndKelasId(Long mahasiswaId, Long kelasId);
     Optional<RegistrasiMK> findByMahasiswaIdAndKelasId(Long mahasiswaId, Long kelasId);
     List<RegistrasiMK> findByKelasDosenId(Long dosenId);
+
+    // Fitur 2: Kuota - hitung jumlah mahasiswa terdaftar di kelas
+    long countByKelasId(Long kelasId);
+
+    // Fitur 1: IPK/IPS - ambil semua registrasi mahasiswa yang sudah ada nilai
+    List<RegistrasiMK> findByMahasiswaIdAndNilaiIsNotNull(Long mahasiswaId);
+
+    // Fitur 4: Bentrok Jadwal - ambil semua kelas yang diambil mahasiswa
+    List<RegistrasiMK> findByMahasiswaIdAndKelasHari(Long mahasiswaId, com.example.demo.model.Hari hari);
 }
+

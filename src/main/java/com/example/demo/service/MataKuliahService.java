@@ -11,4 +11,5 @@ public interface MataKuliahService {
     List<MataKuliah> getAllMataKuliah();
     MataKuliah updateMataKuliah(Long id, MataKuliahDTO mataKuliahDTO);
     void deleteMataKuliah(Long id);
+    MataKuliah setPrerequisites(Long mataKuliahId, List<Long> prasyaratIds); // Fitur 3
 }
