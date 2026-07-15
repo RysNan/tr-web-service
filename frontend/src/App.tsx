@@ -10,13 +10,20 @@ import MataKuliahManagement from './pages/admin/MataKuliahManagement';
 import MahasiswaManagement from './pages/admin/MahasiswaManagement';
 import DosenManagement from './pages/admin/DosenManagement';
 import KelasManagement from './pages/admin/KelasManagement';
+import MahasiswaDashboard from './pages/mahasiswa/MahasiswaDashboard';
+
+import PersetujuanKRS from './pages/admin/PersetujuanKRS';
+import UserManagement from './pages/admin/UserManagement';
+import IsiKRS from './pages/mahasiswa/IsiKRS';
+import TranskripKHS from './pages/mahasiswa/TranskripKHS';
+import DosenDashboard from './pages/dosen/DosenDashboard';
+import JadwalMengajar from './pages/dosen/JadwalMengajar';
+import InputNilai from './pages/dosen/InputNilai';
 
 // Placeholder for Dashboards
-const AdminDashboard = () => <div style={{padding:'2rem'}}><h2>Admin Dashboard</h2><p>Coming soon...</p></div>;
-const MahasiswaDashboard = () => <div style={{padding:'2rem'}}><h2>Mahasiswa Dashboard</h2><p>Coming soon...</p></div>;
-const DosenDashboard = () => <div style={{padding:'2rem'}}><h2>Dosen Dashboard</h2><p>Coming soon...</p></div>;
-const Placeholder = ({title}: {title:string}) => <div style={{padding:'2rem'}}><h2>{title}</h2><p>Segera hadir! Sedang dalam tahap pengembangan.</p></div>;
+const AdminDashboard = () => <div style={{padding:'2rem'}}><h2>Admin Dashboard</h2><p>Selamat datang di panel admin.</p></div>;
 const Unauthorized = () => <div style={{padding:'2rem'}}><h2>Unauthorized</h2><p>You don't have access to this page.</p></div>;
+
 
 function App() {
   return (
@@ -29,24 +36,25 @@ function App() {
             <Route element={<Layout />}>
               <Route element={<ProtectedRoute allowedRoles={['ADMIN']} />}>
                 <Route path="/admin" element={<AdminDashboard />} />
+                <Route path="/admin/users" element={<UserManagement />} />
                 <Route path="/admin/semester" element={<SemesterManagement />} />
                 <Route path="/admin/mata-kuliah" element={<MataKuliahManagement />} />
                 <Route path="/admin/kelas" element={<KelasManagement />} />
                 <Route path="/admin/mahasiswa" element={<MahasiswaManagement />} />
                 <Route path="/admin/dosen" element={<DosenManagement />} />
-                <Route path="/admin/persetujuan" element={<Placeholder title="Persetujuan KRS" />} />
+                <Route path="/admin/persetujuan" element={<PersetujuanKRS />} />
               </Route>
               
               <Route element={<ProtectedRoute allowedRoles={['MAHASISWA']} />}>
                 <Route path="/mahasiswa" element={<MahasiswaDashboard />} />
-                <Route path="/mahasiswa/krs" element={<Placeholder title="Isi KRS" />} />
-                <Route path="/mahasiswa/transkrip" element={<Placeholder title="Transkrip & KHS" />} />
+                <Route path="/mahasiswa/krs" element={<IsiKRS />} />
+                <Route path="/mahasiswa/transkrip" element={<TranskripKHS />} />
               </Route>
 
               <Route element={<ProtectedRoute allowedRoles={['DOSEN']} />}>
                 <Route path="/dosen" element={<DosenDashboard />} />
-                <Route path="/dosen/jadwal" element={<Placeholder title="Jadwal Mengajar" />} />
-                <Route path="/dosen/input-nilai" element={<Placeholder title="Input Nilai" />} />
+                <Route path="/dosen/jadwal" element={<JadwalMengajar />} />
+                <Route path="/dosen/input-nilai" element={<InputNilai />} />
               </Route>
             </Route>
 

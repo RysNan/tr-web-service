@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
-import { BookOpen } from 'lucide-react';
+import { BookOpen, GraduationCap } from 'lucide-react';
 
 const Login: React.FC = () => {
   const [username, setUsername] = useState('');
@@ -19,23 +19,19 @@ const Login: React.FC = () => {
 
     try {
       const response = await api.post('/auth/login', { username, password });
-      const { token } = response.data;
+      const { token, role, username: resUsername } = response.data;
       
-      // Parse token to get user details (usually would come from API, but we'll fetch user list for simplicity, or decode JWT)
-      // Since our API just returns token, we need to fetch user details or we can fetch the users list to find the role
-      const usersResponse = await api.get('/users', { headers: { Authorization: `Bearer ${token}` } });
-      const user = usersResponse.data.find((u: any) => u.username === username);
-      
-      if (!user) {
-        throw new Error("User details not found");
+      if (!role) {
+        throw new Error("Role not found in response");
       }
 
-      login(token, { id: user.id, username: user.username, role: user.role });
+      login(token, { id: 0, username: resUsername, role: role });
       
       // Redirect based on role
-      if (user.role === 'ADMIN') navigate('/admin');
-      else if (user.role === 'MAHASISWA') navigate('/mahasiswa');
-      else if (user.role === 'DOSEN') navigate('/dosen');
+      if (role === 'ADMIN') navigate('/admin');
+      else if (role === 'MAHASISWA') navigate('/mahasiswa');
+      else if (role === 'DOSEN') navigate('/dosen');
+      else navigate('/');
 
     } catch (err: any) {
       setError(err.response?.data?.message || 'Login failed. Please check your credentials.');
@@ -93,6 +89,31 @@ const Login: React.FC = () => {
           >
             {loading ? 'Signing in...' : 'Sign In'}
           </button>
+          
+          <div style={{ marginTop: '1.5rem', borderTop: '1px solid #e5e7eb', paddingTop: '1.5rem' }}>
+            <p style={{ textAlign: 'center', fontSize: '0.875rem', color: 'var(--text-secondary)', marginBottom: '0.75rem' }}>Akses Cepat (Demo):</p>
+            <button 
+              type="button" 
+              className="btn" 
+              style={{ 
+                width: '100%', 
+                justifyContent: 'center', 
+                padding: '0.75rem',
+                background: 'linear-gradient(135deg, rgba(79, 70, 229, 0.1), rgba(124, 58, 237, 0.1))',
+                color: 'var(--primary-color)',
+                border: '1px solid rgba(79, 70, 229, 0.2)',
+                transition: 'all 0.2s'
+              }}
+              onClick={() => {
+                setUsername('mahasiswa');
+                setPassword('password');
+              }}
+              onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(79, 70, 229, 0.15)'}
+              onMouseLeave={(e) => e.currentTarget.style.background = 'linear-gradient(135deg, rgba(79, 70, 229, 0.1), rgba(124, 58, 237, 0.1))'}
+            >
+              <GraduationCap size={18} style={{ marginRight: '0.5rem' }} /> Login sebagai Mahasiswa
+            </button>
+          </div>
         </form>
       </div>
     </div>

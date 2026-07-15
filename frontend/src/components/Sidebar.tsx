@@ -11,6 +11,7 @@ const Sidebar: React.FC = () => {
       case 'ADMIN':
         return [
           { to: '/admin', icon: <Home size={20} />, label: 'Dashboard' },
+          { to: '/admin/users', icon: <Users size={20} />, label: 'Daftar Semua User' },
           { to: '/admin/semester', icon: <Settings size={20} />, label: 'Manajemen Semester' },
           { to: '/admin/mata-kuliah', icon: <BookOpen size={20} />, label: 'Mata Kuliah' },
           { to: '/admin/kelas', icon: <Layers size={20} />, label: 'Kelas' },
