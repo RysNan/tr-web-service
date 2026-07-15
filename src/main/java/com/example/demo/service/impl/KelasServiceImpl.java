@@ -33,6 +33,11 @@ public class KelasServiceImpl implements KelasService {
                 .namaKelas(kelasDTO.getNamaKelas())
                 .semester(kelasDTO.getSemester())
                 .tahunAjaran(kelasDTO.getTahunAjaran())
+                .kapasitas(kelasDTO.getKapasitas())
+                .hari(kelasDTO.getHari())
+                .jamMulai(kelasDTO.getJamMulai())
+                .jamSelesai(kelasDTO.getJamSelesai())
+                .ruangan(kelasDTO.getRuangan())
                 .mataKuliah(mataKuliah)
                 .dosen(dosen)
                 .build();
@@ -79,6 +84,11 @@ public class KelasServiceImpl implements KelasService {
         kelas.setNamaKelas(kelasDTO.getNamaKelas());
         kelas.setSemester(kelasDTO.getSemester());
         kelas.setTahunAjaran(kelasDTO.getTahunAjaran());
+        kelas.setKapasitas(kelasDTO.getKapasitas());
+        kelas.setHari(kelasDTO.getHari());
+        kelas.setJamMulai(kelasDTO.getJamMulai());
+        kelas.setJamSelesai(kelasDTO.getJamSelesai());
+        kelas.setRuangan(kelasDTO.getRuangan());
         kelas.setMataKuliah(mataKuliah);
         kelas.setDosen(dosen);
 

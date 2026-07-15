@@ -1,8 +1,10 @@
 package com.example.demo.controller;
 
+import com.example.demo.dto.IpkResponse;
 import com.example.demo.dto.MahasiswaDTO;
 import com.example.demo.model.Mahasiswa;
 import com.example.demo.service.MahasiswaService;
+import com.example.demo.service.RegistrasiMKService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -16,6 +18,7 @@ import java.util.List;
 public class MahasiswaController {
 
     private final MahasiswaService mahasiswaService;
+    private final RegistrasiMKService registrasiMKService; // Fitur 1: IPK/IPS
 
     @PostMapping
     public ResponseEntity<Mahasiswa> createMahasiswa(@Valid @RequestBody MahasiswaDTO mahasiswaDTO) {
@@ -47,4 +50,17 @@ public class MahasiswaController {
         mahasiswaService.deleteMahasiswa(id);
         return ResponseEntity.noContent().build();
     }
+
+    // === FITUR 1: Perhitungan IPK / IPS ===
+
+    @GetMapping("/{id}/ipk")
+    public ResponseEntity<IpkResponse> getIpk(@PathVariable Long id) {
+        return ResponseEntity.ok(registrasiMKService.calculateIpk(id));
+    }
+
+    @GetMapping("/{id}/ips/{semester}")
+    public ResponseEntity<IpkResponse> getIps(@PathVariable Long id, @PathVariable Integer semester) {
+        return ResponseEntity.ok(registrasiMKService.calculateIps(id, semester));
+    }
 }
+

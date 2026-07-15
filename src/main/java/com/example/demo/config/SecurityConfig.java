@@ -54,7 +54,7 @@ public class SecurityConfig {
 
                 // Mata Kuliah — ADMIN full, others read-only
                 .requestMatchers(HttpMethod.POST, "/api/mata-kuliah").hasRole("ADMIN")
-                .requestMatchers(HttpMethod.PUT, "/api/mata-kuliah/**").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.PUT, "/api/mata-kuliah/**").hasRole("ADMIN") // includes /prasyarat
                 .requestMatchers(HttpMethod.DELETE, "/api/mata-kuliah/**").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.GET, "/api/mata-kuliah/**").authenticated()
 

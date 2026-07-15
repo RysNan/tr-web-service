@@ -8,6 +8,8 @@ import com.example.demo.repository.MataKuliahRepository;
 import com.example.demo.service.MataKuliahService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
@@ -27,6 +29,12 @@ public class MataKuliahServiceImpl implements MataKuliahService {
                 .namaMk(mataKuliahDTO.getNamaMk())
                 .sks(mataKuliahDTO.getSks())
                 .build();
+
+        // Opsional: set prasyarat saat create
+        if (mataKuliahDTO.getPrasyaratIds() != null && !mataKuliahDTO.getPrasyaratIds().isEmpty()) {
+            List<MataKuliah> prasyaratList = mataKuliahRepository.findAllByIdIn(mataKuliahDTO.getPrasyaratIds());
+            mataKuliah.setPrasyarat(prasyaratList);
+        }
 
         return mataKuliahRepository.save(mataKuliah);
     }
@@ -60,6 +68,12 @@ public class MataKuliahServiceImpl implements MataKuliahService {
         mataKuliah.setNamaMk(mataKuliahDTO.getNamaMk());
         mataKuliah.setSks(mataKuliahDTO.getSks());
 
+        // Opsional: update prasyarat saat update MK
+        if (mataKuliahDTO.getPrasyaratIds() != null) {
+            List<MataKuliah> prasyaratList = mataKuliahRepository.findAllByIdIn(mataKuliahDTO.getPrasyaratIds());
+            mataKuliah.setPrasyarat(prasyaratList);
+        }
+
         return mataKuliahRepository.save(mataKuliah);
     }
 
@@ -67,5 +81,24 @@ public class MataKuliahServiceImpl implements MataKuliahService {
     public void deleteMataKuliah(Long id) {
         MataKuliah mataKuliah = getMataKuliahById(id);
         mataKuliahRepository.delete(mataKuliah);
+    }
+
+    @Override
+    @Transactional
+    public MataKuliah setPrerequisites(Long mataKuliahId, List<Long> prasyaratIds) {
+        MataKuliah mataKuliah = getMataKuliahById(mataKuliahId);
+
+        // Validasi: MK tidak boleh menjadi prasyarat dirinya sendiri
+        if (prasyaratIds.contains(mataKuliahId)) {
+            throw new BadRequestException("A course cannot be its own prerequisite");
+        }
+
+        List<MataKuliah> prasyaratList = prasyaratIds.isEmpty()
+                ? new ArrayList<>()
+                : mataKuliahRepository.findAllByIdIn(prasyaratIds);
+
+
+        mataKuliah.setPrasyarat(prasyaratList);
+        return mataKuliahRepository.save(mataKuliah);
     }
 }
