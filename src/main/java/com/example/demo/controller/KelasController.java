@@ -5,6 +5,9 @@ import com.example.demo.model.Kelas;
 import com.example.demo.service.KelasService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -28,12 +31,15 @@ public class KelasController {
     }
 
     @GetMapping
-    public ResponseEntity<List<Kelas>> getAllKelas(
-            @RequestParam(required = false) String tahunAjaran) {
+    public ResponseEntity<?> getAllKelas(
+            @RequestParam(required = false) String tahunAjaran,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
         if (tahunAjaran != null) {
             return ResponseEntity.ok(kelasService.getKelasByTahunAjaran(tahunAjaran));
         }
-        return ResponseEntity.ok(kelasService.getAllKelas());
+        return ResponseEntity.ok(kelasService.getAllKelas(
+                PageRequest.of(page, size, Sort.by("id"))));
     }
 
     @GetMapping("/dosen/{dosenId}")

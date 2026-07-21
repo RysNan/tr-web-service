@@ -9,8 +9,9 @@ import com.example.demo.repository.DosenRepository;
 import com.example.demo.repository.UserRepository;
 import com.example.demo.service.DosenService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
-import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -54,8 +55,8 @@ public class DosenServiceImpl implements DosenService {
     }
 
     @Override
-    public List<Dosen> getAllDosen() {
-        return dosenRepository.findAll();
+    public Page<Dosen> getAllDosen(Pageable pageable) {
+        return dosenRepository.findAll(pageable);
     }
 
     @Override

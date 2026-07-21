@@ -5,6 +5,9 @@ import com.example.demo.model.MataKuliah;
 import com.example.demo.service.MataKuliahService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -33,8 +36,11 @@ public class MataKuliahController {
     }
 
     @GetMapping
-    public ResponseEntity<List<MataKuliah>> getAllMataKuliah() {
-        return ResponseEntity.ok(mataKuliahService.getAllMataKuliah());
+    public ResponseEntity<Page<MataKuliah>> getAllMataKuliah(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return ResponseEntity.ok(mataKuliahService.getAllMataKuliah(
+                PageRequest.of(page, size, Sort.by("id"))));
     }
 
     @PutMapping("/{id}")
@@ -48,8 +54,6 @@ public class MataKuliahController {
         return ResponseEntity.noContent().build();
     }
 
-    // === FITUR 3: Set Prasyarat Mata Kuliah ===
-
     @PutMapping("/{id}/prasyarat")
     public ResponseEntity<MataKuliah> setPrerequisites(
             @PathVariable Long id,
@@ -57,4 +61,3 @@ public class MataKuliahController {
         return ResponseEntity.ok(mataKuliahService.setPrerequisites(id, prasyaratIds));
     }
 }
-

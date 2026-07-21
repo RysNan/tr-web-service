@@ -1,14 +1,21 @@
 package com.example.demo.service.impl;
 
+import com.example.demo.dto.RegisterRequest;
 import com.example.demo.dto.UserDTO;
 import com.example.demo.exception.BadRequestException;
 import com.example.demo.exception.ResourceNotFoundException;
+import com.example.demo.model.Mahasiswa;
+import com.example.demo.model.Role;
 import com.example.demo.model.User;
+import com.example.demo.repository.MahasiswaRepository;
 import com.example.demo.repository.UserRepository;
 import com.example.demo.service.UserService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 
 @Service
@@ -16,6 +23,7 @@ import java.util.List;
 public class UserServiceImpl implements UserService {
 
     private final UserRepository userRepository;
+    private final MahasiswaRepository mahasiswaRepository;
     private final PasswordEncoder passwordEncoder;
 
     @Override
@@ -38,6 +46,39 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
+    @Transactional
+    public User registerMahasiswa(RegisterRequest registerRequest) {
+        if (userRepository.existsByUsername(registerRequest.getUsername())) {
+            throw new BadRequestException("Username is already taken");
+        }
+        if (userRepository.existsByEmail(registerRequest.getEmail())) {
+            throw new BadRequestException("Email is already registered");
+        }
+        if (mahasiswaRepository.existsByNim(registerRequest.getNim())) {
+            throw new BadRequestException("NIM " + registerRequest.getNim() + " already exists");
+        }
+
+        User user = User.builder()
+                .username(registerRequest.getUsername())
+                .password(passwordEncoder.encode(registerRequest.getPassword()))
+                .email(registerRequest.getEmail())
+                .role(Role.MAHASISWA)
+                .build();
+        User savedUser = userRepository.save(user);
+
+        Mahasiswa mahasiswa = Mahasiswa.builder()
+                .nim(registerRequest.getNim())
+                .nama(registerRequest.getNama())
+                .jurusan(registerRequest.getJurusan())
+                .angkatan(registerRequest.getAngkatan())
+                .user(savedUser)
+                .build();
+        mahasiswaRepository.save(mahasiswa);
+
+        return savedUser;
+    }
+
+    @Override
     public User getUserById(Long id) {
         return userRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found with id: " + id));
@@ -50,8 +91,8 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public List<User> getAllUsers() {
-        return userRepository.findAll();
+    public Page<User> getAllUsers(Pageable pageable) {
+        return userRepository.findAll(pageable);
     }
 
     @Override

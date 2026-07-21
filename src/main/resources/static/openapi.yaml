@@ -4,7 +4,7 @@ info:
   description: API contract for the Academic Management System (Sistem Akademik), covering Auth, Users, Mahasiswa, Dosen, Mata Kuliah, Kelas, and Registrasi MK.
   version: 1.1.0
 servers:
-  - url: http://localhost:8080
+  - url: http://localhost:8081
     description: Local Development Server
 
 security:
@@ -14,7 +14,7 @@ paths:
   # AUTH
   /api/auth/register:
     post:
-      summary: Register a new user account
+      summary: Register a new student (mahasiswa) account
       tags:
         - Auth
       security: []
@@ -23,7 +23,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/UserDTO'
+              $ref: '#/components/schemas/RegisterRequest'
       responses:
         '201':
           description: Account created, JWT returned
@@ -32,7 +32,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/AuthResponse'
         '400':
-          description: Validation error or duplicate username/email
+          description: Validation error or duplicate username/email/NIM
           content:
             application/json:
               schema:
@@ -719,6 +719,37 @@ components:
           type: string
         password:
           type: string
+
+    RegisterRequest:
+      type: object
+      required:
+        - username
+        - password
+        - email
+        - nim
+        - nama
+        - jurusan
+        - angkatan
+      properties:
+        username:
+          type: string
+          minLength: 3
+          maxLength: 50
+        password:
+          type: string
+          minLength: 6
+        email:
+          type: string
+          format: email
+        nim:
+          type: string
+        nama:
+          type: string
+        jurusan:
+          type: string
+        angkatan:
+          type: integer
+          minimum: 2000
 
     AuthResponse:
       type: object

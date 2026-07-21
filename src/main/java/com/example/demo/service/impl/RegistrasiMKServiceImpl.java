@@ -10,7 +10,10 @@ import com.example.demo.repository.MahasiswaRepository;
 import com.example.demo.repository.RegistrasiMKRepository;
 import com.example.demo.service.RegistrasiMKService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -23,27 +26,8 @@ public class RegistrasiMKServiceImpl implements RegistrasiMKService {
     private final MahasiswaRepository mahasiswaRepository;
     private final KelasRepository kelasRepository;
 
-    // Konversi nilai huruf ke bobot angka
-    private double getBobotNilai(String nilai) {
-        if (nilai == null) return 0.0;
-        return switch (nilai.toUpperCase()) {
-            case "A"  -> 4.0;
-            case "AB" -> 3.5;
-            case "B"  -> 3.0;
-            case "BC" -> 2.5;
-            case "C"  -> 2.0;
-            case "D"  -> 1.0;
-            case "E"  -> 0.0;
-            default   -> 0.0;
-        };
-    }
-
-    private boolean isNilaiLulus(String nilai) {
-        if (nilai == null) return false;
-        return !nilai.equalsIgnoreCase("E");
-    }
-
     @Override
+    @Transactional
     public RegistrasiMK registerMataKuliah(RegistrasiMKDTO registrasiMKDTO) {
         Mahasiswa mahasiswa = mahasiswaRepository.findById(registrasiMKDTO.getMahasiswaId())
                 .orElseThrow(() -> new ResourceNotFoundException("Mahasiswa not found with id: " + registrasiMKDTO.getMahasiswaId()));
@@ -51,24 +35,22 @@ public class RegistrasiMKServiceImpl implements RegistrasiMKService {
         Kelas kelas = kelasRepository.findById(registrasiMKDTO.getKelasId())
                 .orElseThrow(() -> new ResourceNotFoundException("Class not found with id: " + registrasiMKDTO.getKelasId()));
 
-        // Cek duplikat registrasi
         if (registrasiMKRepository.existsByMahasiswaIdAndKelasId(registrasiMKDTO.getMahasiswaId(), registrasiMKDTO.getKelasId())) {
             throw new BadRequestException("Mahasiswa is already registered in this class");
         }
 
-        // === FITUR 2: Validasi Kuota Kelas ===
+        // FITUR 2: Validasi Kuota Kelas
         long jumlahTerdaftar = registrasiMKRepository.countByKelasId(kelas.getId());
         if (jumlahTerdaftar >= kelas.getKapasitas()) {
             throw new BadRequestException("Class is full. Capacity: " + kelas.getKapasitas() + ", Enrolled: " + jumlahTerdaftar);
         }
 
-        // === FITUR 3: Validasi Prasyarat Mata Kuliah ===
+        // FITUR 3: Validasi Prasyarat Mata Kuliah
         List<MataKuliah> prasyaratList = kelas.getMataKuliah().getPrasyarat();
         if (prasyaratList != null && !prasyaratList.isEmpty()) {
-            // Ambil semua registrasi mahasiswa yang sudah ada nilai lulus
             List<RegistrasiMK> riwayatLulus = registrasiMKRepository.findByMahasiswaIdAndNilaiIsNotNull(mahasiswa.getId())
                     .stream()
-                    .filter(r -> isNilaiLulus(r.getNilai()) && "APPROVED".equalsIgnoreCase(r.getStatus()))
+                    .filter(r -> r.getNilai() != null && r.getNilai().isLulus() && r.getStatus() == StatusPendaftaran.APPROVED)
                     .collect(Collectors.toList());
 
             Set<Long> mataKuliahLulus = riwayatLulus.stream()
@@ -85,16 +67,14 @@ public class RegistrasiMKServiceImpl implements RegistrasiMKService {
             }
         }
 
-        // === FITUR 4: Deteksi Bentrok Jadwal ===
+        // FITUR 4: Deteksi Bentrok Jadwal
         if (kelas.getHari() != null && kelas.getJamMulai() != null && kelas.getJamSelesai() != null) {
-            // Cek bentrok jadwal mahasiswa
             List<RegistrasiMK> kelasHariIni = registrasiMKRepository.findByMahasiswaIdAndKelasHari(
                     mahasiswa.getId(), kelas.getHari());
 
             for (RegistrasiMK reg : kelasHariIni) {
                 Kelas kelasTerdaftar = reg.getKelas();
                 if (kelasTerdaftar.getJamMulai() != null && kelasTerdaftar.getJamSelesai() != null) {
-                    // Cek overlap: mulai < selesai_lain && selesai > mulai_lain
                     boolean bentrok = kelas.getJamMulai().isBefore(kelasTerdaftar.getJamSelesai())
                             && kelas.getJamSelesai().isAfter(kelasTerdaftar.getJamMulai());
                     if (bentrok) {
@@ -108,23 +88,23 @@ public class RegistrasiMKServiceImpl implements RegistrasiMKService {
 
             // Cek bentrok jadwal dosen
             List<Kelas> kelasDosen = kelasRepository.findByDosenIdAndHari(kelas.getDosen().getId(), kelas.getHari());
-            for (Kelas kelasDosens : kelasDosen) {
-                if (kelasDosens.getId().equals(kelas.getId())) continue; // skip kelas yang sama
-                if (kelasDosens.getJamMulai() != null && kelasDosens.getJamSelesai() != null) {
-                    boolean bentrok = kelas.getJamMulai().isBefore(kelasDosens.getJamSelesai())
-                            && kelas.getJamSelesai().isAfter(kelasDosens.getJamMulai());
+            for (Kelas kelasDosenItem : kelasDosen) {
+                if (kelasDosenItem.getId().equals(kelas.getId())) continue;
+                if (kelasDosenItem.getJamMulai() != null && kelasDosenItem.getJamSelesai() != null) {
+                    boolean bentrok = kelas.getJamMulai().isBefore(kelasDosenItem.getJamSelesai())
+                            && kelas.getJamSelesai().isAfter(kelasDosenItem.getJamMulai());
                     if (bentrok) {
                         throw new BadRequestException(
                             "Lecturer schedule conflict: Dosen " + kelas.getDosen().getNama()
-                            + " already has class: " + kelasDosens.getNamaKelas()
-                            + " (" + kelasDosens.getJamMulai() + " - " + kelasDosens.getJamSelesai() + ")"
+                            + " already has class: " + kelasDosenItem.getNamaKelas()
+                            + " (" + kelasDosenItem.getJamMulai() + " - " + kelasDosenItem.getJamSelesai() + ")"
                         );
                     }
                 }
             }
         }
 
-        String status = registrasiMKDTO.getStatus() != null ? registrasiMKDTO.getStatus() : "PENDING";
+        StatusPendaftaran status = registrasiMKDTO.getStatus() != null ? registrasiMKDTO.getStatus() : StatusPendaftaran.PENDING;
 
         RegistrasiMK registration = RegistrasiMK.builder()
                 .mahasiswa(mahasiswa)
@@ -144,8 +124,8 @@ public class RegistrasiMKServiceImpl implements RegistrasiMKService {
     }
 
     @Override
-    public List<RegistrasiMK> getAllRegistrations() {
-        return registrasiMKRepository.findAll();
+    public Page<RegistrasiMK> getAllRegistrations(Pageable pageable) {
+        return registrasiMKRepository.findAll(pageable);
     }
 
     @Override
@@ -172,14 +152,14 @@ public class RegistrasiMKServiceImpl implements RegistrasiMKService {
     @Override
     public RegistrasiMK updateStatus(Long id, String status) {
         RegistrasiMK registration = getRegistrationById(id);
-        registration.setStatus(status.toUpperCase());
+        registration.setStatus(StatusPendaftaran.valueOf(status.toUpperCase()));
         return registrasiMKRepository.save(registration);
     }
 
     @Override
     public RegistrasiMK updateNilai(Long id, String nilai) {
         RegistrasiMK registration = getRegistrationById(id);
-        registration.setNilai(nilai.toUpperCase());
+        registration.setNilai(Grade.valueOf(nilai.toUpperCase()));
         return registrasiMKRepository.save(registration);
     }
 
@@ -189,9 +169,7 @@ public class RegistrasiMKServiceImpl implements RegistrasiMKService {
         registrasiMKRepository.delete(registration);
     }
 
-    // =========================================================
     // FITUR 1: Perhitungan IPK / IPS
-    // =========================================================
 
     @Override
     public IpkResponse calculateIpk(Long mahasiswaId) {
@@ -200,10 +178,9 @@ public class RegistrasiMKServiceImpl implements RegistrasiMKService {
 
         List<RegistrasiMK> registrasi = registrasiMKRepository.findByMahasiswaIdAndNilaiIsNotNull(mahasiswaId)
                 .stream()
-                .filter(r -> "APPROVED".equalsIgnoreCase(r.getStatus()))
+                .filter(r -> r.getStatus() == StatusPendaftaran.APPROVED)
                 .collect(Collectors.toList());
 
-        // Kelompokkan per semester
         Map<Integer, List<RegistrasiMK>> perSemester = registrasi.stream()
                 .collect(Collectors.groupingBy(r -> r.getKelas().getSemester()));
 
@@ -224,8 +201,8 @@ public class RegistrasiMKServiceImpl implements RegistrasiMKService {
             for (RegistrasiMK reg : regSemester) {
                 MataKuliah mk = reg.getKelas().getMataKuliah();
                 int sks = mk.getSks();
-                double bobot = getBobotNilai(reg.getNilai());
-                boolean lulus = isNilaiLulus(reg.getNilai());
+                double bobot = reg.getNilai().getBobot();
+                boolean lulus = reg.getNilai().isLulus();
 
                 bobotSemester += bobot * sks;
                 sksAmbilSemester += sks;
@@ -235,7 +212,7 @@ public class RegistrasiMKServiceImpl implements RegistrasiMKService {
                         .kodeMk(mk.getKodeMk())
                         .namaMk(mk.getNamaMk())
                         .sks(sks)
-                        .nilai(reg.getNilai())
+                        .nilai(reg.getNilai().name())
                         .bobotNilai(bobot)
                         .build());
             }
@@ -272,9 +249,10 @@ public class RegistrasiMKServiceImpl implements RegistrasiMKService {
         Mahasiswa mahasiswa = mahasiswaRepository.findById(mahasiswaId)
                 .orElseThrow(() -> new ResourceNotFoundException("Mahasiswa not found with id: " + mahasiswaId));
 
-        List<RegistrasiMK> registrasi = registrasiMKRepository.findByMahasiswaIdAndNilaiIsNotNull(mahasiswaId)
+        List<RegistrasiMK> registrasi = registrasiMKRepository
+                .findByMahasiswaIdAndNilaiIsNotNullAndKelasSemester(mahasiswaId, semester)
                 .stream()
-                .filter(r -> "APPROVED".equalsIgnoreCase(r.getStatus()) && r.getKelas().getSemester().equals(semester))
+                .filter(r -> r.getStatus() == StatusPendaftaran.APPROVED)
                 .collect(Collectors.toList());
 
         double bobotTotal = 0;
@@ -285,17 +263,17 @@ public class RegistrasiMKServiceImpl implements RegistrasiMKService {
         for (RegistrasiMK reg : registrasi) {
             MataKuliah mk = reg.getKelas().getMataKuliah();
             int sks = mk.getSks();
-            double bobot = getBobotNilai(reg.getNilai());
+            double bobot = reg.getNilai().getBobot();
 
             bobotTotal += bobot * sks;
             sksAmbil += sks;
-            if (isNilaiLulus(reg.getNilai())) sksLulus += sks;
+            if (reg.getNilai().isLulus()) sksLulus += sks;
 
             mkNilai.add(IpkResponse.MataKuliahNilai.builder()
                     .kodeMk(mk.getKodeMk())
                     .namaMk(mk.getNamaMk())
                     .sks(sks)
-                    .nilai(reg.getNilai())
+                    .nilai(reg.getNilai().name())
                     .bobotNilai(bobot)
                     .build());
         }
@@ -314,7 +292,7 @@ public class RegistrasiMKServiceImpl implements RegistrasiMKService {
                 .mahasiswaId(mahasiswaId)
                 .nama(mahasiswa.getNama())
                 .nim(mahasiswa.getNim())
-                .ipk(ips) // untuk endpoint IPS, ipk field diisi IPS semester ini
+                .ipk(ips)
                 .totalSksLulus(sksLulus)
                 .rincianPerSemester(List.of(detail))
                 .build();

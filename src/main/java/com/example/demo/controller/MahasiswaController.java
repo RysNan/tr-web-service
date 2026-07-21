@@ -1,12 +1,15 @@
 package com.example.demo.controller;
 
-import com.example.demo.dto.IpkResponse;
 import com.example.demo.dto.MahasiswaDTO;
+import com.example.demo.dto.IpkResponse;
 import com.example.demo.model.Mahasiswa;
 import com.example.demo.service.MahasiswaService;
 import com.example.demo.service.RegistrasiMKService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -18,7 +21,7 @@ import java.util.List;
 public class MahasiswaController {
 
     private final MahasiswaService mahasiswaService;
-    private final RegistrasiMKService registrasiMKService; // Fitur 1: IPK/IPS
+    private final RegistrasiMKService registrasiMKService;
 
     @PostMapping
     public ResponseEntity<Mahasiswa> createMahasiswa(@Valid @RequestBody MahasiswaDTO mahasiswaDTO) {
@@ -36,8 +39,11 @@ public class MahasiswaController {
     }
 
     @GetMapping
-    public ResponseEntity<List<Mahasiswa>> getAllMahasiswa() {
-        return ResponseEntity.ok(mahasiswaService.getAllMahasiswa());
+    public ResponseEntity<Page<Mahasiswa>> getAllMahasiswa(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return ResponseEntity.ok(mahasiswaService.getAllMahasiswa(
+                PageRequest.of(page, size, Sort.by("id"))));
     }
 
     @PutMapping("/{id}")
@@ -51,8 +57,6 @@ public class MahasiswaController {
         return ResponseEntity.noContent().build();
     }
 
-    // === FITUR 1: Perhitungan IPK / IPS ===
-
     @GetMapping("/{id}/ipk")
     public ResponseEntity<IpkResponse> getIpk(@PathVariable Long id) {
         return ResponseEntity.ok(registrasiMKService.calculateIpk(id));
@@ -63,4 +67,3 @@ public class MahasiswaController {
         return ResponseEntity.ok(registrasiMKService.calculateIps(id, semester));
     }
 }
-

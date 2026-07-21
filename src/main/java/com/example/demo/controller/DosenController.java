@@ -5,6 +5,9 @@ import com.example.demo.model.Dosen;
 import com.example.demo.service.DosenService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -33,8 +36,11 @@ public class DosenController {
     }
 
     @GetMapping
-    public ResponseEntity<List<Dosen>> getAllDosen() {
-        return ResponseEntity.ok(dosenService.getAllDosen());
+    public ResponseEntity<Page<Dosen>> getAllDosen(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return ResponseEntity.ok(dosenService.getAllDosen(
+                PageRequest.of(page, size, Sort.by("id"))));
     }
 
     @PutMapping("/{id}")

@@ -1,7 +1,12 @@
 package com.example.demo.repository;
 
+import com.example.demo.model.Hari;
 import com.example.demo.model.RegistrasiMK;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import java.util.List;
 import java.util.Optional;
@@ -14,13 +19,16 @@ public interface RegistrasiMKRepository extends JpaRepository<RegistrasiMK, Long
     Optional<RegistrasiMK> findByMahasiswaIdAndKelasId(Long mahasiswaId, Long kelasId);
     List<RegistrasiMK> findByKelasDosenId(Long dosenId);
 
-    // Fitur 2: Kuota - hitung jumlah mahasiswa terdaftar di kelas
     long countByKelasId(Long kelasId);
 
-    // Fitur 1: IPK/IPS - ambil semua registrasi mahasiswa yang sudah ada nilai
-    List<RegistrasiMK> findByMahasiswaIdAndNilaiIsNotNull(Long mahasiswaId);
+    @Query("SELECT r FROM RegistrasiMK r JOIN FETCH r.kelas k JOIN FETCH k.mataKuliah WHERE r.mahasiswa.id = :mahasiswaId AND r.nilai IS NOT NULL")
+    List<RegistrasiMK> findByMahasiswaIdAndNilaiIsNotNull(@Param("mahasiswaId") Long mahasiswaId);
 
-    // Fitur 4: Bentrok Jadwal - ambil semua kelas yang diambil mahasiswa
-    List<RegistrasiMK> findByMahasiswaIdAndKelasHari(Long mahasiswaId, com.example.demo.model.Hari hari);
+    @Query("SELECT r FROM RegistrasiMK r JOIN FETCH r.kelas k WHERE r.mahasiswa.id = :mahasiswaId AND k.hari = :hari")
+    List<RegistrasiMK> findByMahasiswaIdAndKelasHari(@Param("mahasiswaId") Long mahasiswaId, @Param("hari") Hari hari);
+
+    @Query("SELECT r FROM RegistrasiMK r JOIN FETCH r.kelas k JOIN FETCH k.mataKuliah WHERE r.mahasiswa.id = :mahasiswaId AND r.nilai IS NOT NULL AND k.semester = :semester")
+    List<RegistrasiMK> findByMahasiswaIdAndNilaiIsNotNullAndKelasSemester(@Param("mahasiswaId") Long mahasiswaId, @Param("semester") Integer semester);
+
+    Page<RegistrasiMK> findAll(Pageable pageable);
 }
-

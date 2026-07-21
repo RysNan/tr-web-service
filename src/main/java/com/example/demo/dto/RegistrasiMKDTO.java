@@ -1,5 +1,7 @@
 package com.example.demo.dto;
 
+import com.example.demo.model.Grade;
+import com.example.demo.model.StatusPendaftaran;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
@@ -12,7 +14,7 @@ public class RegistrasiMKDTO {
     @NotNull(message = "Kelas ID is required")
     private Long kelasId;
 
-    private String status; // defaults to PENDING in service if null
+    private StatusPendaftaran status;
 
-    private String nilai; // optional, used when updating grade
+    private Grade nilai;
 }

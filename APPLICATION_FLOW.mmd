@@ -1,0 +1,122 @@
+graph TD
+    Start([Sistem Dimulai]) --> Admin[Admin Pertama Kali Dibuat Otomatis]
+    Admin --> Ready[Sistem Siap Digunakan]
+
+    Ready --> RegisterFlow
+    Ready --> LoginFlow
+
+    subgraph RegisterFlow [1. Pendaftaran Akun Mahasiswa]
+        direction TB
+        R1[Mahasiswa mengisi form pendaftaran] --> R2{Apakah data lengkap?}
+        R2 -->|Tidak| R3[Data tidak lengkap, coba lagi]
+        R2 -->|Ya| R4[Akun mahasiswa dibuat]
+        R4 --> R5[Data mahasiswa tersimpan]
+        R5 --> R6[Akun langsung bisa dipakai]
+    end
+
+    subgraph LoginFlow [2. Masuk ke Sistem]
+        direction TB
+        L1[Pengguna memasukkan username dan password] --> L2{Apakah benar?}
+        L2 -->|Salah| L3[Username atau password salah]
+        L2 -->|Benar| L4[Masuk ke dalam sistem]
+        L4 --> L5[Menu sesuai peran muncul]
+    end
+
+    R6 --> AuthFlow
+    L5 --> AuthFlow
+
+    subgraph AuthFlow [3. Keamanan Sistem - Setiap Kali Akses]
+        direction TB
+        A1[Pengguna mengakses menu] --> A2[Sistem memeriksa identitas]
+        A2 --> A3{Apakah sudah login?}
+        A3 -->|Belum| A4[Diminta login dulu]
+        A3 -->|Sudah| A5[Memeriksa hak akses]
+        A5 --> A6{Boleh mengakses?}
+        A6 -->|Tidak| A7[Akses ditolak]
+        A6 -->|Ya| A8[Menu ditampilkan]
+    end
+
+    A8 --> RBAC
+
+    subgraph RBAC [4. Hak Akses Berdasarkan Peran]
+        direction TB
+        RB1{Siapa pengguna?}
+        RB1 -->|Admin| RB2[Bisa kelola semua data]
+        RB1 -->|Mahasiswa| RB3[Bisa lihat data dan daftar mata kuliah]
+        RB1 -->|Dosen| RB4[Bisa lihat data, setujui, dan beri nilai]
+    end
+
+    RB2 --> AdminFlow
+    RB3 --> StudentFlow
+    RB4 --> DosenFlow
+
+    subgraph AdminFlow [5. Yang Bisa Dilakukan Admin]
+        direction TB
+        ADM1[Kelola data pengguna] --> ADM2[Kelola data mahasiswa]
+        ADM2 --> ADM3[Kelola data dosen]
+        ADM3 --> ADM4[Kelola mata kuliah]
+        ADM4 --> ADM5[Kelola kelas dengan cek jadwal]
+        ADM5 --> ADM6[Lihat pendaftaran mahasiswa]
+        ADM6 --> ADM7[Setujui atau tolak pendaftaran]
+        ADM7 --> ADM8[Beri nilai mahasiswa]
+    end
+
+    subgraph StudentFlow [6. Yang Bisa Dilakukan Mahasiswa]
+        direction TB
+        ST1[Lihat daftar mata kuliah] --> ST2[Lihat kelas yang tersedia]
+        ST2 --> ST3[Daftar kelas]
+        ST3 --> ST4{Cek pendaftaran}
+        ST4 -->|Sudah terdaftar| ST5[Sudah terdaftar di kelas ini]
+        ST4 -->|Kelas penuh| ST6[Kelas sudah penuh]
+        ST4 -->|Prasyarat belum terpenuhi| ST7[Belum lulus mata kuliah syarat]
+        ST4 -->|Jadwal bentrok| ST8[Jadwal kelas bertabrakan]
+        ST4 -->|Semua OK| ST9[Pendaftaran berhasil - Menunggu persetujuan]
+        ST9 --> ST10[Lihat status pendaftaran]
+        ST10 --> ST11{Sudah disetujui?}
+        ST11 -->|Menunggu| ST12[Belum disetujui dosen]
+        ST11 -->|Disetujui| ST13[Lihat nilai]
+        ST11 -->|Ditolak| ST14[Pendaftaran dibatalkan]
+        ST13 --> ST15[Lihat nilai IPK dan IPS]
+    end
+
+    subgraph DosenFlow [7. Yang Bisa Dilakukan Dosen]
+        direction TB
+        DO1[Lihat kelas yang diampu] --> DO2[Lihat daftar mahasiswa]
+        DO2 --> DO3[Setujui atau tolak pendaftaran]
+        DO3 --> DO4[Beri nilai: A, AB, B, BC, C, D, atau E]
+    end
+
+    ST15 --> GPA
+    ADM8 --> GPA
+
+    subgraph GPA [8. Menghitung Nilai]
+        direction TB
+        G1{Mau lihat nilai apa?}
+        G1 -->|IPK - Nilai Keseluruhan| G2[Hitung rata-rata semua semester]
+        G1 -->|IPS - Nilai Semester Ini| G3[Hitung rata-rata semester tertentu]
+        G2 --> G4[Rumus: total bobot x SKS dibagi total SKS]
+        G3 --> G4
+        G4 --> G5[Hasil nilai ditampilkan]
+    end
+
+    subgraph ErrorHandling [9. Penanganan Kesalahan]
+        direction TB
+        E1[Terjadi kesalahan] --> E2{Jenis kesalahan}
+        E2 -->|Data tidak ditemukan| E3[Pesan: Data tidak ditemukan]
+        E2 -->|Data tidak valid| E4[Pesan: Data tidak sesuai]
+        E2 -->|Username/password salah| E5[Pesan: Username atau password salah]
+        E2 -->|Tidak punya hak| E6[Pesan: Anda tidak punya akses]
+        E2 -->|Error lainnya| E7[Pesan: Terjadi kesalahan sistem]
+    end
+
+    style Start fill:#4CAF50,color:#fff
+    style Ready fill:#2196F3,color:#fff
+    style RegisterFlow fill:#E3F2FD,stroke:#1565C0
+    style LoginFlow fill:#E3F2FD,stroke:#1565C0
+    style AuthFlow fill:#FFF3E0,stroke:#E65100
+    style RBAC fill:#F3E5F5,stroke:#6A1B9A
+    style AdminFlow fill:#FFEBEE,stroke:#C62828
+    style StudentFlow fill:#E8F5E9,stroke:#2E7D32
+    style DosenFlow fill:#FFF8E1,stroke:#F57F17
+    style GPA fill:#E0F7FA,stroke:#006064
+    style ErrorHandling fill:#FCE4EC,stroke:#AD1457

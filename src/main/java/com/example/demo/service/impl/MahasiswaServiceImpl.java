@@ -9,12 +9,13 @@ import com.example.demo.repository.MahasiswaRepository;
 import com.example.demo.repository.UserRepository;
 import com.example.demo.service.MahasiswaService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
-import java.util.List;
 
 @Service
 @RequiredArgsConstructor
-public class MahasiswaServiceImpl implements MahasiswaService { // wait, UserServiceImpl is incorrect name, it must be MahasiswaServiceImpl
+public class MahasiswaServiceImpl implements MahasiswaService {
 
     private final MahasiswaRepository mahasiswaRepository;
     private final UserRepository userRepository;
@@ -55,14 +56,14 @@ public class MahasiswaServiceImpl implements MahasiswaService { // wait, UserSer
     }
 
     @Override
-    public List<Mahasiswa> getAllMahasiswa() {
-        return mahasiswaRepository.findAll();
+    public Page<Mahasiswa> getAllMahasiswa(Pageable pageable) {
+        return mahasiswaRepository.findAll(pageable);
     }
 
     @Override
     public Mahasiswa updateMahasiswa(Long id, MahasiswaDTO mahasiswaDTO) {
         Mahasiswa mahasiswa = getMahasiswaById(id);
-        
+
         if (!mahasiswa.getNim().equals(mahasiswaDTO.getNim()) && mahasiswaRepository.existsByNim(mahasiswaDTO.getNim())) {
             throw new BadRequestException("NIM " + mahasiswaDTO.getNim() + " already exists");
         }

@@ -7,10 +7,14 @@ import com.example.demo.model.MataKuliah;
 import com.example.demo.repository.MataKuliahRepository;
 import com.example.demo.service.MataKuliahService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -30,9 +34,10 @@ public class MataKuliahServiceImpl implements MataKuliahService {
                 .sks(mataKuliahDTO.getSks())
                 .build();
 
-        // Opsional: set prasyarat saat create
         if (mataKuliahDTO.getPrasyaratIds() != null && !mataKuliahDTO.getPrasyaratIds().isEmpty()) {
-            List<MataKuliah> prasyaratList = mataKuliahRepository.findAllByIdIn(mataKuliahDTO.getPrasyaratIds());
+            List<MataKuliah> prasyaratList = resolvePrasyarat(mataKuliahDTO.getPrasyaratIds());
+            validateNoSelfReference(mataKuliahDTO.getKodeMk(), mataKuliahDTO.getPrasyaratIds());
+            validateNoCycles(mataKuliahDTO.getPrasyaratIds());
             mataKuliah.setPrasyarat(prasyaratList);
         }
 
@@ -52,8 +57,8 @@ public class MataKuliahServiceImpl implements MataKuliahService {
     }
 
     @Override
-    public List<MataKuliah> getAllMataKuliah() {
-        return mataKuliahRepository.findAll();
+    public Page<MataKuliah> getAllMataKuliah(Pageable pageable) {
+        return mataKuliahRepository.findAll(pageable);
     }
 
     @Override
@@ -68,9 +73,10 @@ public class MataKuliahServiceImpl implements MataKuliahService {
         mataKuliah.setNamaMk(mataKuliahDTO.getNamaMk());
         mataKuliah.setSks(mataKuliahDTO.getSks());
 
-        // Opsional: update prasyarat saat update MK
         if (mataKuliahDTO.getPrasyaratIds() != null) {
-            List<MataKuliah> prasyaratList = mataKuliahRepository.findAllByIdIn(mataKuliahDTO.getPrasyaratIds());
+            List<MataKuliah> prasyaratList = resolvePrasyarat(mataKuliahDTO.getPrasyaratIds());
+            validateNoSelfReference(mataKuliahDTO.getKodeMk(), mataKuliahDTO.getPrasyaratIds());
+            validateNoCycles(mataKuliahDTO.getPrasyaratIds());
             mataKuliah.setPrasyarat(prasyaratList);
         }
 
@@ -88,17 +94,93 @@ public class MataKuliahServiceImpl implements MataKuliahService {
     public MataKuliah setPrerequisites(Long mataKuliahId, List<Long> prasyaratIds) {
         MataKuliah mataKuliah = getMataKuliahById(mataKuliahId);
 
-        // Validasi: MK tidak boleh menjadi prasyarat dirinya sendiri
-        if (prasyaratIds.contains(mataKuliahId)) {
-            throw new BadRequestException("A course cannot be its own prerequisite");
-        }
+        validateNoSelfReferenceById(mataKuliahId, prasyaratIds);
+        validateNoCyclesById(mataKuliahId, prasyaratIds);
 
         List<MataKuliah> prasyaratList = prasyaratIds.isEmpty()
                 ? new ArrayList<>()
-                : mataKuliahRepository.findAllByIdIn(prasyaratIds);
-
+                : resolvePrasyarat(prasyaratIds);
 
         mataKuliah.setPrasyarat(prasyaratList);
         return mataKuliahRepository.save(mataKuliah);
+    }
+
+    private List<MataKuliah> resolvePrasyarat(List<Long> ids) {
+        List<MataKuliah> found = mataKuliahRepository.findAllByIdIn(ids);
+        if (found.size() != ids.size()) {
+            Set<Long> foundIds = new HashSet<>();
+            for (MataKuliah mk : found) {
+                foundIds.add(mk.getId());
+            }
+            List<Long> missing = new ArrayList<>();
+            for (Long id : ids) {
+                if (!foundIds.contains(id)) {
+                    missing.add(id);
+                }
+            }
+            throw new BadRequestException("Prerequisite courses not found with ids: " + missing);
+        }
+        return found;
+    }
+
+    private void validateNoSelfReference(String kodeMk, List<Long> prasyaratIds) {
+        for (Long id : prasyaratIds) {
+            MataKuliah mk = getMataKuliahById(id);
+            if (mk.getKodeMk().equals(kodeMk)) {
+                throw new BadRequestException("A course cannot be its own prerequisite");
+            }
+        }
+    }
+
+    private void validateNoSelfReferenceById(Long mataKuliahId, List<Long> prasyaratIds) {
+        if (prasyaratIds.contains(mataKuliahId)) {
+            throw new BadRequestException("A course cannot be its own prerequisite");
+        }
+    }
+
+    private void validateNoCycles(List<Long> prasyaratIds) {
+        for (Long id : prasyaratIds) {
+            if (hasCycle(id, new HashSet<>())) {
+                throw new BadRequestException("Setting these prerequisites would create a circular dependency");
+            }
+        }
+    }
+
+    private void validateNoCyclesById(Long mataKuliahId, List<Long> prasyaratIds) {
+        for (Long id : prasyaratIds) {
+            Set<Long> visited = new HashSet<>();
+            visited.add(mataKuliahId);
+            if (hasCycleFrom(id, visited)) {
+                throw new BadRequestException("Setting these prerequisites would create a circular dependency");
+            }
+        }
+    }
+
+    private boolean hasCycle(Long course_id, Set<Long> visited) {
+        if (visited.contains(course_id)) return true;
+        visited.add(course_id);
+        MataKuliah mk = getMataKuliahById(course_id);
+        if (mk.getPrasyarat() != null) {
+            for (MataKuliah prereq : mk.getPrasyarat()) {
+                if (hasCycle(prereq.getId(), new HashSet<>(visited))) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private boolean hasCycleFrom(Long courseId, Set<Long> visited) {
+        if (visited.contains(courseId)) return true;
+        visited.add(courseId);
+        MataKuliah mk = getMataKuliahById(courseId);
+        if (mk.getPrasyarat() != null) {
+            for (MataKuliah prereq : mk.getPrasyarat()) {
+                if (hasCycleFrom(prereq.getId(), new HashSet<>(visited))) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 }
