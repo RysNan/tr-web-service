@@ -1,0 +1,64 @@
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { AuthProvider } from './context/AuthContext';
+import ProtectedRoute from './components/ProtectedRoute';
+import Layout from './components/Layout';
+
+// Pages
+import LoginPage from './pages/LoginPage';
+import RegisterPage from './pages/RegisterPage';
+import DashboardPage from './pages/DashboardPage';
+import UserManagement from './pages/admin/UserManagement';
+import MahasiswaPage from './pages/MahasiswaPage';
+import DosenPage from './pages/DosenPage';
+import MataKuliahPage from './pages/MataKuliahPage';
+import KelasPage from './pages/KelasPage';
+import RegistrasiMKPage from './pages/RegistrasiMKPage';
+
+function App() {
+  return (
+    <Router>
+      <AuthProvider>
+        <Routes>
+          {/* Public Routes */}
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
+
+          {/* Protected Routes inside Layout */}
+          <Route
+            path="/"
+            element={
+              <ProtectedRoute>
+                <Layout />
+              </ProtectedRoute>
+            }
+          >
+            <Route index element={<Navigate to="/dashboard" replace />} />
+            <Route path="dashboard" element={<DashboardPage />} />
+            
+            {/* Admin only route */}
+            <Route
+              path="users"
+              element={
+                <ProtectedRoute roles={['ADMIN']}>
+                  <UserManagement />
+                </ProtectedRoute>
+              }
+            />
+
+            {/* Shared Routes */}
+            <Route path="mahasiswa" element={<MahasiswaPage />} />
+            <Route path="dosen" element={<DosenPage />} />
+            <Route path="mata-kuliah" element={<MataKuliahPage />} />
+            <Route path="kelas" element={<KelasPage />} />
+            <Route path="registrasi" element={<RegistrasiMKPage />} />
+          </Route>
+
+          {/* Fallback */}
+          <Route path="*" element={<Navigate to="/dashboard" replace />} />
+        </Routes>
+      </AuthProvider>
+    </Router>
+  );
+}
+
+export default App;
