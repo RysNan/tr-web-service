@@ -4,6 +4,7 @@ import ProtectedRoute from './components/ProtectedRoute';
 import Layout from './components/Layout';
 
 // Pages
+import LandingPage from './pages/LandingPage';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 import DashboardPage from './pages/DashboardPage';
@@ -23,24 +24,23 @@ function App() {
       <AuthProvider>
         <Routes>
           {/* Public Routes */}
+          <Route path="/" element={<LandingPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
 
           {/* Protected Routes inside Layout */}
           <Route
-            path="/"
             element={
               <ProtectedRoute>
                 <Layout />
               </ProtectedRoute>
             }
           >
-            <Route index element={<Navigate to="/dashboard" replace />} />
-            <Route path="dashboard" element={<DashboardPage />} />
+            <Route path="/dashboard" element={<DashboardPage />} />
             
             {/* Admin only route */}
             <Route
-              path="users"
+              path="/users"
               element={
                 <ProtectedRoute roles={['ADMIN']}>
                   <UserManagement />
@@ -49,20 +49,20 @@ function App() {
             />
 
             {/* Shared / General Routes */}
-            <Route path="mahasiswa" element={<MahasiswaPage />} />
-            <Route path="dosen" element={<DosenPage />} />
-            <Route path="mata-kuliah" element={<MataKuliahPage />} />
-            <Route path="kelas" element={<KelasPage />} />
-            <Route path="registrasi" element={<RegistrasiMKPage />} />
+            <Route path="/mahasiswa" element={<MahasiswaPage />} />
+            <Route path="/dosen" element={<DosenPage />} />
+            <Route path="/mata-kuliah" element={<MataKuliahPage />} />
+            <Route path="/kelas" element={<KelasPage />} />
+            <Route path="/registrasi" element={<RegistrasiMKPage />} />
 
             {/* Role-Specific Routes */}
-            <Route path="jadwal-kuliah" element={<JadwalKuliahPage />} />
-            <Route path="hasil-studi" element={<HasilStudiPage />} />
-            <Route path="jadwal-mengajar" element={<JadwalMengajarPage />} />
+            <Route path="/jadwal-kuliah" element={<JadwalKuliahPage />} />
+            <Route path="/hasil-studi" element={<HasilStudiPage />} />
+            <Route path="/jadwal-mengajar" element={<JadwalMengajarPage />} />
           </Route>
 
           {/* Fallback */}
-          <Route path="*" element={<Navigate to="/dashboard" replace />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </AuthProvider>
     </Router>
