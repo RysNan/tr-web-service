@@ -13,6 +13,9 @@ import DosenPage from './pages/DosenPage';
 import MataKuliahPage from './pages/MataKuliahPage';
 import KelasPage from './pages/KelasPage';
 import RegistrasiMKPage from './pages/RegistrasiMKPage';
+import JadwalKuliahPage from './pages/mahasiswa/JadwalKuliahPage';
+import HasilStudiPage from './pages/mahasiswa/HasilStudiPage';
+import JadwalMengajarPage from './pages/dosen/JadwalMengajarPage';
 
 function App() {
   return (
@@ -45,12 +48,17 @@ function App() {
               }
             />
 
-            {/* Shared Routes */}
+            {/* Shared / General Routes */}
             <Route path="mahasiswa" element={<MahasiswaPage />} />
             <Route path="dosen" element={<DosenPage />} />
             <Route path="mata-kuliah" element={<MataKuliahPage />} />
             <Route path="kelas" element={<KelasPage />} />
             <Route path="registrasi" element={<RegistrasiMKPage />} />
+
+            {/* Role-Specific Routes */}
+            <Route path="jadwal-kuliah" element={<JadwalKuliahPage />} />
+            <Route path="hasil-studi" element={<HasilStudiPage />} />
+            <Route path="jadwal-mengajar" element={<JadwalMengajarPage />} />
           </Route>
 
           {/* Fallback */}

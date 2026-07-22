@@ -146,7 +146,9 @@ export default function RegistrasiMKPage() {
   return (
     <div>
       <div className="card-header">
-        <h1 className="card-title" style={{ fontSize: '20px' }}>📝 Registrasi Mata Kuliah</h1>
+        <h1 className="card-title" style={{ fontSize: '20px' }}>
+          {isMahasiswa ? "📝 Registrasi Mata Kuliah" : isDosen ? "👥 Mahasiswa & Input Nilai" : "📝 Semua Registrasi MK"}
+        </h1>
         {isMahasiswa && mhsId && (
           <button className="btn btn-primary" onClick={fetchKelas}>
             + Daftar Kelas Baru

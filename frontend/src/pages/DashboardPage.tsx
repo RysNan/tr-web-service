@@ -41,7 +41,7 @@ export default function DashboardPage() {
   return (
     <div>
       <h1 style={{ fontSize: '24px', fontWeight: 800, marginBottom: '8px' }}>
-        Selamat Datang, {user?.username}! 👋
+        Selamat Datang, {user?.nama || user?.username}! 👋
       </h1>
       <p className="text-muted mb-3" style={{ fontSize: '14px' }}>
         {isAdmin
@@ -49,7 +49,16 @@ export default function DashboardPage() {
           : `Anda login sebagai ${user?.role?.toLowerCase()}. Lihat data akademik Anda.`}
       </p>
 
-      {loading ? (
+      {user?.status === 'PENDING' ? (
+        <div style={{ background: 'var(--warning-muted)', border: '1px solid var(--warning)', borderRadius: '8px', padding: '16px', color: 'var(--warning)' }}>
+          <h3 style={{ margin: '0 0 8px 0', display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <span>⏳</span> Menunggu Persetujuan Admin
+          </h3>
+          <p style={{ margin: 0, fontSize: '14px', lineHeight: 1.5 }}>
+            Akun Anda saat ini sedang dalam status <strong>PENDING</strong>. Anda belum dapat mengakses fitur akademik sampai Administrator menyetujui pendaftaran Anda.
+          </p>
+        </div>
+      ) : loading ? (
         <div className="loading-page">
           <div className="spinner" />
         </div>

@@ -5,7 +5,9 @@ import api from '../services/api';
 interface User {
   username: string;
   role: 'ADMIN' | 'MAHASISWA' | 'DOSEN';
+  status: 'PENDING' | 'APPROVED' | 'REJECTED';
   token: string;
+  nama?: string;
 }
 
 interface AuthContextType {
@@ -49,11 +51,46 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setLoading(false);
   }, []);
 
+  useEffect(() => {
+    const fetchProfile = async () => {
+      // Only attempt to fetch if nama is not set, or if it's identical to username (fallback state)
+      if (user && (!user.nama || user.nama === user.username) && user.status === 'APPROVED') {
+        try {
+          let fetchedNama = user.username;
+          if (user.role === 'MAHASISWA') {
+            const res = await api.get(`/mahasiswa/nim/${user.username}`);
+            fetchedNama = res.data.nama;
+          } else if (user.role === 'DOSEN') {
+            const res = await api.get(`/dosen/nidn/${user.username}`);
+            fetchedNama = res.data.nama;
+          } else if (user.role === 'ADMIN') {
+            fetchedNama = 'Administrator';
+          }
+          
+          if (user.nama !== fetchedNama) {
+            const updatedUser = { ...user, nama: fetchedNama };
+            setUser(updatedUser);
+            localStorage.setItem('user', JSON.stringify(updatedUser));
+          }
+        } catch (e) {
+          // If profile not found, fallback to username
+          if (user.nama !== user.username) {
+            const updatedUser = { ...user, nama: user.username };
+            setUser(updatedUser);
+            localStorage.setItem('user', JSON.stringify(updatedUser));
+          }
+        }
+      }
+    };
+    fetchProfile();
+  }, [user?.username, user?.status, user?.role, user?.nama]);
+
   const login = async (username: string, password: string) => {
     const res = await api.post('/auth/login', { username, password });
     const userData: User = {
       username: res.data.username,
       role: res.data.role,
+      status: res.data.status,
       token: res.data.token,
     };
     localStorage.setItem('token', userData.token);
@@ -66,6 +103,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const userData: User = {
       username: res.data.username,
       role: res.data.role,
+      status: res.data.status,
       token: res.data.token,
     };
     localStorage.setItem('token', userData.token);

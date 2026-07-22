@@ -51,75 +51,75 @@ export default function Layout() {
             </NavLink>
           </div>
 
-          {isAdmin && (
-            <div className="sidebar-section">
-              <div className="sidebar-section-title">Admin</div>
-              <NavLink
-                to="/users"
-                className={({ isActive }) =>
-                  `sidebar-link ${isActive ? 'active' : ''}`
-                }
-                onClick={closeSidebar}
-              >
-                <span className="sidebar-link-icon">👤</span>
-                User Management
-              </NavLink>
-            </div>
-          )}
+          {user?.status !== 'PENDING' && (
+            <>
+              {isAdmin && (
+                <>
+                  <div className="sidebar-section">
+                    <div className="sidebar-section-title">Admin Panel</div>
+                    <NavLink
+                      to="/users"
+                      className={({ isActive }) =>
+                        `sidebar-link ${isActive ? 'active' : ''}`
+                      }
+                      onClick={closeSidebar}
+                    >
+                      <span className="sidebar-link-icon">👤</span>
+                      User Management
+                    </NavLink>
+                  </div>
+                  <div className="sidebar-section">
+                    <div className="sidebar-section-title">Data Master</div>
+                    <NavLink to="/mahasiswa" className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`} onClick={closeSidebar}>
+                      <span className="sidebar-link-icon">🎓</span> Mahasiswa
+                    </NavLink>
+                    <NavLink to="/dosen" className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`} onClick={closeSidebar}>
+                      <span className="sidebar-link-icon">👨‍🏫</span> Dosen
+                    </NavLink>
+                    <NavLink to="/mata-kuliah" className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`} onClick={closeSidebar}>
+                      <span className="sidebar-link-icon">📚</span> Mata Kuliah
+                    </NavLink>
+                    <NavLink to="/kelas" className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`} onClick={closeSidebar}>
+                      <span className="sidebar-link-icon">🏫</span> Kelas
+                    </NavLink>
+                  </div>
+                  <div className="sidebar-section">
+                    <div className="sidebar-section-title">Data Transaksi</div>
+                    <NavLink to="/registrasi" className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`} onClick={closeSidebar}>
+                      <span className="sidebar-link-icon">📝</span> Semua Registrasi
+                    </NavLink>
+                  </div>
+                </>
+              )}
 
-          <div className="sidebar-section">
-            <div className="sidebar-section-title">Akademik</div>
-            <NavLink
-              to="/mahasiswa"
-              className={({ isActive }) =>
-                `sidebar-link ${isActive ? 'active' : ''}`
-              }
-              onClick={closeSidebar}
-            >
-              <span className="sidebar-link-icon">🎓</span>
-              Mahasiswa
-            </NavLink>
-            <NavLink
-              to="/dosen"
-              className={({ isActive }) =>
-                `sidebar-link ${isActive ? 'active' : ''}`
-              }
-              onClick={closeSidebar}
-            >
-              <span className="sidebar-link-icon">👨‍🏫</span>
-              Dosen
-            </NavLink>
-            <NavLink
-              to="/mata-kuliah"
-              className={({ isActive }) =>
-                `sidebar-link ${isActive ? 'active' : ''}`
-              }
-              onClick={closeSidebar}
-            >
-              <span className="sidebar-link-icon">📚</span>
-              Mata Kuliah
-            </NavLink>
-            <NavLink
-              to="/kelas"
-              className={({ isActive }) =>
-                `sidebar-link ${isActive ? 'active' : ''}`
-              }
-              onClick={closeSidebar}
-            >
-              <span className="sidebar-link-icon">🏫</span>
-              Kelas
-            </NavLink>
-            <NavLink
-              to="/registrasi"
-              className={({ isActive }) =>
-                `sidebar-link ${isActive ? 'active' : ''}`
-              }
-              onClick={closeSidebar}
-            >
-              <span className="sidebar-link-icon">📝</span>
-              Registrasi MK
-            </NavLink>
-          </div>
+              {user?.role === 'MAHASISWA' && (
+                <div className="sidebar-section">
+                  <div className="sidebar-section-title">Akademik</div>
+                  <NavLink to="/registrasi" className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`} onClick={closeSidebar}>
+                    <span className="sidebar-link-icon">📝</span> Registrasi Matakuliah
+                  </NavLink>
+                  <NavLink to="/jadwal-kuliah" className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`} onClick={closeSidebar}>
+                    <span className="sidebar-link-icon">📅</span> Jadwal Kuliah
+                  </NavLink>
+                  <NavLink to="/hasil-studi" className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`} onClick={closeSidebar}>
+                    <span className="sidebar-link-icon">📑</span> Hasil Studi
+                  </NavLink>
+                </div>
+              )}
+
+              {user?.role === 'DOSEN' && (
+                <div className="sidebar-section">
+                  <div className="sidebar-section-title">Mengajar</div>
+                  <NavLink to="/jadwal-mengajar" className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`} onClick={closeSidebar}>
+                    <span className="sidebar-link-icon">🏫</span> Jadwal Mengajar
+                  </NavLink>
+                  <NavLink to="/registrasi" className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`} onClick={closeSidebar}>
+                    <span className="sidebar-link-icon">👥</span> Mahasiswa & Nilai
+                  </NavLink>
+                </div>
+              )}
+            </>
+          )}
         </nav>
 
         <div className="sidebar-user">
@@ -127,7 +127,7 @@ export default function Layout() {
             {user?.username?.charAt(0).toUpperCase()}
           </div>
           <div className="sidebar-user-info">
-            <div className="sidebar-user-name">{user?.username}</div>
+            <div className="sidebar-user-name">{user?.nama || user?.username}</div>
             <div className="sidebar-user-role">{user?.role?.toLowerCase()}</div>
           </div>
           <button

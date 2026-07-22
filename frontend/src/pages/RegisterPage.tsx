@@ -29,6 +29,7 @@ export default function RegisterPage() {
     try {
       await register({
         ...form,
+        username: form.nim, // Force username to be NIM
         angkatan: Number(form.angkatan),
       });
       navigate('/dashboard');
@@ -56,23 +57,24 @@ export default function RegisterPage() {
         {error && <div className="alert alert-error">⚠️ {error}</div>}
 
         <form onSubmit={handleSubmit}>
+          <div className="form-group">
+            <label className="form-label" htmlFor="reg-nim">
+              NIM (Nomor Induk Mahasiswa) / Username
+            </label>
+            <input
+              id="reg-nim"
+              className="form-input"
+              type="text"
+              name="nim"
+              placeholder="Masukkan NIM Anda"
+              value={form.nim}
+              onChange={handleChange}
+              required
+              minLength={3}
+            />
+          </div>
+
           <div className="form-row">
-            <div className="form-group">
-              <label className="form-label" htmlFor="reg-username">
-                Username
-              </label>
-              <input
-                id="reg-username"
-                className="form-input"
-                type="text"
-                name="username"
-                placeholder="Username"
-                value={form.username}
-                onChange={handleChange}
-                required
-                minLength={3}
-              />
-            </div>
             <div className="form-group">
               <label className="form-label" htmlFor="reg-password">
                 Password
@@ -108,21 +110,6 @@ export default function RegisterPage() {
           </div>
 
           <div className="form-row">
-            <div className="form-group">
-              <label className="form-label" htmlFor="reg-nim">
-                NIM
-              </label>
-              <input
-                id="reg-nim"
-                className="form-input"
-                type="text"
-                name="nim"
-                placeholder="NIM"
-                value={form.nim}
-                onChange={handleChange}
-                required
-              />
-            </div>
             <div className="form-group">
               <label className="form-label" htmlFor="reg-nama">
                 Nama Lengkap
